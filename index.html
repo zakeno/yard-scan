@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Yard Scan">
+<title>Yard Scan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:18px/1.3 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f3f5f7;color:#111;padding-bottom:90px}
+.hide{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1f4e78;color:#fff}
+header b{font-size:20px}
+#net{font-size:15px;padding:4px 10px;border-radius:12px;background:#2e7d32}
+#net.off{background:#c62828}
+#gear{background:none;border:0;color:#fff;font-size:26px;padding:4px 10px}
+.card{background:#fff;margin:10px;padding:12px;border-radius:14px;box-shadow:0 1px 3px #0003}
+.btn{min-height:60px;width:100%;font-size:21px;font-weight:700;border:0;border-radius:14px;background:#1f4e78;color:#fff}
+.btn.alt{background:#e0e6ec;color:#111}
+.btn.go{background:#2e7d32}
+.btn.warn{background:#c62828}
+.btn:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ev{min-height:60px;font-size:19px;font-weight:700;border:3px solid #cfd6dd;border-radius:14px;background:#fff}
+.ev.sel{background:#1f4e78;color:#fff;border-color:#1f4e78}
+label{display:block;font-size:15px;color:#555;margin:8px 0 2px}
+select,input[type=text],input[type=tel],input[type=password],input[type=url]{width:100%;font-size:24px;padding:12px;border:2px solid #b8c1ca;border-radius:12px;background:#fff}
+#cam{width:100%;margin-top:10px;border-radius:12px;overflow:hidden}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.row>.sm{flex:0 0 auto}
+.muted{color:#666;font-size:15px}
+#today{font-size:16px}
+#hist div{padding:8px 0;border-bottom:1px solid #e3e7eb;font-size:16px}
+.st{font-weight:700}.st.queued{color:#e65100}.st.sent{color:#2e7d32}.st.rejected{color:#c62828}.st.voided,.st.cancelled{color:#777}
+#toast{position:fixed;left:10px;right:10px;bottom:14px;background:#222;color:#fff;padding:14px;border-radius:12px;font-size:17px;z-index:30;display:none}
+#sheet{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}
+#sheet .in{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:16px;max-height:92vh;overflow:auto}
+#seg{font-size:34px;font-weight:800;text-align:center;letter-spacing:2px}
+#where{margin:8px 0;padding:10px;border-radius:10px;background:#eef3f8;font-size:17px}
+#where.bad{background:#ffe9e9}
+.big{font-size:19px;font-weight:700;text-align:center;margin:6px 0}
+#login{padding:14px}
+.err{color:#c62828;font-weight:700;margin:8px 0}
+</style></head><body>
+
+<!-- sign in -->
+<div id="login" class="hide">
+  <div class="card">
+    <h2 style="margin:0 0 6px">Yard Scan</h2>
+    <label for="lurl">Receiver link (paste once)</label>
+    <input id="lurl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="lpin">Your PIN</label>
+    <input id="lpin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <div id="lerr" class="err"></div>
+    <button class="btn" id="lgo">Sign in</button>
+  </div>
+</div>
+
+<!-- main -->
+<div id="main" class="hide">
+  <header><div><b id="who">Yard Scan</b></div><div><span id="net">Online</span><button id="gear" aria-label="Settings">&#9881;</button></div></header>
+  <div class="card" id="today">Today: …</div>
+
+  <div class="card">
+    <div class="grid" id="evs"></div>
+    <div id="loc">
+      <label id="areaL" for="area">Area</label><select id="area"></select>
+      <label id="laneL" for="lane">Lane</label>
+      <input id="lane" type="tel" inputmode="numeric" maxlength="40" autocomplete="off">
+      <datalist id="patch"></datalist>
+    </div>
+    <div id="fixed" class="big hide"></div>
+  </div>
+
+  <div class="card">
+    <button class="btn go" id="scan">SCAN</button>
+    <div id="cam"></div>
+    <div class="row" style="margin-top:12px">
+      <input id="man" type="tel" inputmode="numeric" maxlength="6" placeholder="Segment number">
+      <button class="btn sm" id="madd" style="width:110px">Add</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="btn alt" style="display:flex;align-items:center;justify-content:center;margin:0;color:#111;font-size:19px">
+        Photo of sticker
+        <input id="photo" type="file" accept="image/*" capture="environment" style="display:none">
+      </label>
+    </div>
+    <div id="hid" style="display:none"></div>
+  </div>
+
+  <div class="card" id="probs" style="display:none"></div>
+  <div class="card"><b>Recent</b><div id="hist"></div>
+    <button class="btn alt" id="undo" style="margin-top:10px">Undo last scan</button>
+  </div>
+</div>
+
+<!-- capture sheet -->
+<div id="sheet" class="hide"><div class="in">
+  <div class="big" id="ctitle"></div>
+  <input id="seg" type="tel" inputmode="numeric" maxlength="6" style="text-align:center;font-size:34px;font-weight:800">
+  <div id="cmeth" class="muted" style="text-align:center"></div>
+  <div class="big" id="cloc"></div>
+  <div id="where"></div>
+  <label for="cutn">UTN (optional)</label>
+  <input id="cutn" type="tel" inputmode="numeric" maxlength="6">
+  <div class="big" style="margin-top:14px">Is the whole ring here?</div>
+  <div class="grid">
+    <button class="btn go" id="wy">YES<br>whole ring</button>
+    <button class="btn" id="wn">NO<br>this segment only</button>
+  </div>
+  <button class="btn alt" id="ccancel" style="margin-top:10px">Cancel</button>
+</div></div>
+
+<!-- settings -->
+<div id="set" class="hide" style="position:fixed;inset:0;background:#000a;z-index:25;display:flex;align-items:flex-end">
+  <div class="in" style="background:#fff;width:100%;border-radius:20px 20px 0 0;padding:16px">
+    <div class="big">Settings</div>
+    <div class="muted" id="ver"></div>
+    <button class="btn alt" id="stest" style="margin-top:10px">Test connection</button>
+    <button class="btn alt" id="slink" style="margin-top:10px">Copy setup link for a teammate</button>
+    <button class="btn alt" id="sclr" style="margin-top:10px">Clear recent list</button>
+    <button class="btn warn" id="sout" style="margin-top:10px">Sign out</button>
+    <button class="btn" id="sclose" style="margin-top:10px">Close</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+'use strict';
+const VERSION='0.1';
+const AREAS=['Western Sydney','Father & Son','Mexico','Tokyo','Monbeef','Truck Parking','Monbeef Quarantine','Patching Areas'];
+const PATCH=['Next to shed','Opposite Patching Boundary Road'];
+const EVENTS=[['STOCKTAKE','Stocktake'],['MOVE','Move'],['TO PATCHING','To patching'],['DISPATCH','Dispatch']];
+const URL_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+const $=id=>document.getElementById(id);
+const DEF={url:'',pin:'',user:'',event:'STOCKTAKE',area:'',lane:'',queue:[],hist:[],rej:[]};
+let S=load(),TODAY=null,cap=null,qr=null,cam=false,busy=false,flushing=false,last={seg:'',t:0},tt=0;
+
+function load(){try{return Object.assign({},DEF,JSON.parse(localStorage.getItem('ys')||'{}'))}catch(e){return Object.assign({},DEF)}}
+function save(){try{localStorage.setItem('ys',JSON.stringify(S))}catch(e){toast('Phone storage is blocked. Scans may be lost.',6000)}}
+function uid(){const a=new Uint8Array(8);crypto.getRandomValues(a);return 'S'+Date.now().toString(36)+Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')}
+function toast(t,ms=2500){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms)}
+function beep(){try{navigator.vibrate&&navigator.vibrate(120);const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},120)}catch(e){}}
+function setNet(on){const n=$('net');n.textContent=on?'Online':'Offline';n.className=on?'':'off'}
+
+/* ---------- receiver ---------- */
+async function api(action,payload,ms=15000){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+  try{
+    const r=await fetch(S.url,{method:'POST',body:JSON.stringify(Object.assign({action,pin:S.pin},payload||{})),signal:ac.signal});
+    const j=await r.json();setNet(true);return j;
+  }catch(e){setNet(false);return null}finally{clearTimeout(t)}
+}
+function authFail(){S.pin='';save();showLogin('PIN not accepted. Sign in again. Waiting scans are kept.')}
+async function flush(){
+  if(flushing||!S.queue.length){refreshToday();return}
+  flushing=true;
+  try{
+    while(S.queue.length){
+      const batch=S.queue.slice(0,50),j=await api('scans',{scans:batch});
+      if(!j)break;
+      if(!j.ok){if(j.error==='bad_pin')authFail();else if(j.error==='locked')toast('Too many wrong PINs. Try again in 15 minutes.',6000);else toast('Server problem: '+j.error,4000);break}
+      const done=new Set();
+      j.results.forEach(r=>{
+        const h=S.hist.find(x=>x.id===r.id);
+        if(r.status==='rejected'){S.rej.push({scan:batch.find(b=>b.id===r.id),reason:r.reason});if(h)h.st='rejected'}
+        else if(h&&h.st==='queued')h.st='sent';
+        done.add(r.id);
+      });
+      if(!done.size)break;
+      S.queue=S.queue.filter(q=>!done.has(q.id));save();render();
+    }
+  }finally{flushing=false}
+  refreshToday();
+}
+async function refreshToday(){const j=await api('today',{},8000);if(j&&j.ok){TODAY=j;renderToday()}}
+
+/* ---------- sign in ---------- */
+function showLogin(msg){$('main').classList.add('hide');$('login').classList.remove('hide');$('lurl').value=S.url||'';$('lpin').value='';$('lerr').textContent=msg||''}
+$('lgo').onclick=async()=>{
+  const u=$('lurl').value.trim(),p=$('lpin').value.trim();
+  if(!URL_RE.test(u))return $('lerr').textContent='That is not a valid receiver link.';
+  if(!/^\d{6}$/.test(p))return $('lerr').textContent='PIN is 6 digits.';
+  S.url=u;S.pin=p;$('lerr').textContent='Checking…';
+  const j=await api('login');
+  if(!j)return $('lerr').textContent='Could not reach the receiver. Check the link and signal.';
+  if(!j.ok){S.pin='';return $('lerr').textContent=j.error==='locked'?'Locked after too many wrong PINs. Wait 15 minutes.':'PIN not accepted.'}
+  S.user=j.user;save();start();
+};
+function start(){
+  $('login').classList.add('hide');$('main').classList.remove('hide');
+  $('who').textContent=S.user||'Yard Scan';render();flush();
+}
+
+/* ---------- main screen ---------- */
+function needsLoc(){return S.event!=='DISPATCH'}
+function locOk(){if(!needsLoc())return true;const a=effArea(),l=S.lane.trim();if(!a||!l)return false;return a==='Patching Areas'||/^\d{1,3}$/.test(l)}
+function effArea(){return S.event==='TO PATCHING'?'Patching Areas':S.area}
+function render(){
+  $('evs').innerHTML='';
+  EVENTS.forEach(([k,l])=>{const b=document.createElement('button');b.className='ev'+(S.event===k?' sel':'');b.textContent=l;b.onclick=()=>{S.event=k;save();render()};$('evs').appendChild(b)});
+  const a=$('area');
+  if(!a.options.length)AREAS.forEach(x=>a.add(new Option(x,x)));
+  if(S.area&&AREAS.includes(S.area))a.value=S.area;else{a.selectedIndex=-1}
+  const patch=effArea()==='Patching Areas';
+  $('loc').classList.toggle('hide',!needsLoc());
+  $('areaL').classList.toggle('hide',S.event==='TO PATCHING');a.classList.toggle('hide',S.event==='TO PATCHING');
+  $('laneL').textContent=patch?'Location in patching yard':'Lane number';
+  const l=$('lane');l.value=S.lane;l.setAttribute('inputmode',patch?'text':'numeric');l.type=patch?'text':'tel';
+  l.setAttribute('list',patch?'patch':'');
+  $('patch').innerHTML='';PATCH.forEach(x=>{const o=document.createElement('option');o.value=x;$('patch').appendChild(o)});
+  const f=$('fixed');f.classList.toggle('hide',S.event!=='DISPATCH');f.textContent=S.event==='DISPATCH'?'DISPATCH: ring leaves the site':'';
+  $('scan').textContent=cam?'STOP CAMERA':'SCAN';$('scan').className='btn '+(cam?'warn':'go');
+  renderHist();renderToday();renderProbs();
+}
+$('area').onchange=e=>{S.area=e.target.value;S.lane='';save();render()};
+$('lane').oninput=e=>{S.lane=e.target.value;save()};
+function renderToday(){
+  const t=TODAY,e=$('today');
+  if(!t){e.textContent='Today: '+S.queue.length+' waiting to send';return}
+  const parts=Object.keys(t.mine).map(k=>k.toLowerCase()+' '+t.mine[k]).join(', ');
+  e.textContent='Today: you '+t.mineTotal+(parts?' ('+parts+')':'')+' · team '+t.teamTotal+(S.queue.length?' · '+S.queue.length+' waiting to send':'');
+}
+function renderHist(){
+  const h=$('hist');h.innerHTML='';
+  S.hist.slice(0,8).forEach(x=>{
+    const d=document.createElement('div'),s=document.createElement('span');
+    d.textContent=x.seg+' · '+x.ev.toLowerCase()+' · '+x.loc+(x.whole?' · whole ring':'')+'  ';
+    s.className='st '+x.st;s.textContent={queued:'waiting',sent:'saved',rejected:'REJECTED',voided:'undone',cancelled:'cancelled'}[x.st]||x.st;
+    d.appendChild(s);h.appendChild(d);
+  });
+  if(!S.hist.length)h.textContent='Nothing scanned yet.';
+}
+function renderProbs(){
+  const p=$('probs');
+  if(!S.rej.length){p.style.display='none';return}
+  p.style.display='block';p.innerHTML='';
+  const b=document.createElement('b');b.textContent=S.rej.length+' scan(s) were rejected by the receiver';b.style.color='#c62828';p.appendChild(b);
+  S.rej.forEach(r=>{const d=document.createElement('div');d.className='muted';d.textContent=(r.scan&&r.scan.segment||'?')+': '+r.reason;p.appendChild(d)});
+  const c=document.createElement('button');c.className='btn alt';c.style.marginTop='8px';c.textContent='Clear list';c.onclick=()=>{S.rej=[];save();render()};p.appendChild(c);
+}
+
+/* ---------- scanning ---------- */
+async function startCam(){
+  if(!window.Html5Qrcode)return toast('Scanner library did not load. Check signal and reload.',4000);
+  if(!locOk())return toast('Choose area and lane first');
+  const F=Html5QrcodeSupportedFormats;
+  qr=new Html5Qrcode('cam',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  try{await qr.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.92),height:Math.floor(Math.min(h*.5,w*.35))})},onCode,()=>{});cam=true}
+  catch(e){qr=null;toast('Camera did not start. Allow camera access in the browser.',4000)}
+  render();
+}
+async function stopCam(){if(qr){try{await qr.stop();qr.clear()}catch(e){}qr=null}cam=false;render()}
+$('scan').onclick=()=>cam?stopCam():startCam();
+let lastBad=0;
+function onCode(text){
+  if(busy)return;
+  text=String(text).trim();
+  if(!/^\d{6}$/.test(text)){if(Date.now()-lastBad>3000){lastBad=Date.now();toast('Unexpected code: '+text.slice(0,20))}return}
+  if(text===last.seg&&Date.now()-last.t<10000)return;
+  openCap({segment:text,method:'barcode'});
+}
+$('madd').onclick=()=>{
+  const v=$('man').value.trim();
+  if(!/^\d{6}$/.test(v))return toast('Segment number is 6 digits');
+  if(!locOk())return toast('Choose area and lane first');
+  $('man').value='';openCap({segment:v,method:'manual'});
+};
+async function ocr(file){
+  if(!window.Tesseract)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+  const blob=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(res,'image/png')};im.onerror=rej;im.src=u});
+  if(!window.__w)window.__w=await Tesseract.createWorker('eng');
+  return (await window.__w.recognize(blob)).data.text||'';
+}
+function parseSticker(t){
+  let seg='',utn='',m;const re=/\d{6,}/g;
+  while((m=re.exec(t))){if(m[0].length===6){const a=t[m.index-1]||'',b=t[m.index+6]||'';if(!/[:\/.]/.test(a)&&!/[:\/.]/.test(b)){seg=m[0];break}}}
+  const u=t.match(/UTN\s*(?:Number)?\s*[:;.]?\s*(?:UTN)?\s*0*(\d{3,6})/i);if(u)utn=u[1];
+  return{seg,utn};
+}
+$('photo').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!locOk())return toast('Choose area and lane first');
+  toast('Reading sticker…',30000);
+  let seg='',utn='',how='';
+  try{if(window.Html5Qrcode){const h=new Html5Qrcode('hid',{verbose:false});const r=String(await h.scanFile(f,false)).trim();if(/^\d{6}$/.test(r)){seg=r;how='photo barcode'}try{h.clear()}catch(x){}}}catch(x){}
+  try{const p=parseSticker(await ocr(f));if(!seg&&p.seg){seg=p.seg;how='sticker text'}utn=p.utn}catch(x){toast('Text reading is not available now (needs signal).',3500)}
+  if(!seg&&!utn)return toast('Could not read the sticker. Type the number.',4000);
+  $('toast').style.display='none';
+  openCap({segment:seg,utn,method:how||'sticker text'});
+};
+
+/* ---------- capture sheet ---------- */
+function locText(){return S.event==='DISPATCH'?'Leaves the site':(effArea()+' – '+S.lane.trim())}
+function openCap(o){
+  if(busy)return;busy=true;cap=Object.assign({unchecked:false},o);
+  if(qr&&cam){try{qr.pause(true)}catch(e){}}
+  $('ctitle').textContent=EVENTS.find(x=>x[0]===S.event)[1].toUpperCase();
+  $('seg').value=o.segment||'';$('cutn').value=o.utn||'';
+  $('cmeth').textContent=o.method==='manual'?'typed':'read by '+o.method+(o.method!=='barcode'?' – check the digits':'');
+  $('cloc').textContent=locText();
+  $('sheet').classList.remove('hide');checkWhere();
+}
+async function checkWhere(){
+  const w=$('where'),seg=$('seg').value.trim();w.className='';
+  if(S.event==='DISPATCH'){w.textContent='This marks the ring as gone and its space as free.';return}
+  if(!/^\d{6}$/.test(seg)){w.textContent='Enter the 6 digit segment number.';return}
+  if(S.event!=='MOVE'){w.textContent='';return}
+  w.textContent='Checking last known location…';
+  const j=await api('where',{segment:seg},8000);
+  if($('seg').value.trim()!==seg)return;
+  if(!j||!j.ok){cap.unchecked=true;w.textContent='Last location unknown (no signal). It will still save.';return}
+  cap.unchecked=false;
+  if(!j.found){w.textContent='No earlier record of this segment.';return}
+  const same=j.event!=='DISPATCH'&&j.area===effArea()&&String(j.lane)===S.lane.trim();
+  const was=j.event==='DISPATCH'?'dispatched':(j.area+' – '+j.lane);
+  w.className=same?'bad':'';
+  w.textContent=(same?'Already recorded here. ':'')+'Last seen: '+was+' ('+j.time.slice(0,16)+' by '+j.user+')';
+}
+$('seg').oninput=checkWhere;
+function closeCap(){cap=null;busy=false;$('sheet').classList.add('hide');if(qr&&cam){try{qr.resume()}catch(e){}}}
+$('ccancel').onclick=closeCap;
+function commit(whole){
+  const seg=$('seg').value.trim(),utn=$('cutn').value.trim();
+  if(!/^\d{6}$/.test(seg))return toast('Segment number must be 6 digits');
+  if(utn&&!/^\d{1,6}$/.test(utn))return toast('UTN must be digits only');
+  const dis=S.event==='DISPATCH',area=dis?'Dispatched':effArea(),lane=dis?'':S.lane.trim(),id=uid();
+  const notes=[];if(cap.unchecked)notes.push('move not checked');
+  S.queue.push({id,time:new Date().toISOString(),event:S.event,area,lane,segment:seg,utn,whole,method:cap.method,note:notes.join('; ')});
+  S.hist.unshift({id,seg,ev:S.event,loc:dis?'dispatched':area+' '+lane,whole,st:'queued'});S.hist=S.hist.slice(0,40);
+  last={seg,t:Date.now()};save();beep();closeCap();render();toast('Saved '+seg+(whole?' (whole ring)':''));flush();
+}
+$('wy').onclick=()=>commit(true);$('wn').onclick=()=>commit(false);
+
+/* ---------- undo ---------- */
+$('undo').onclick=()=>{
+  const h=S.hist.find(x=>x.st==='queued'||x.st==='sent');
+  if(!h)return toast('Nothing to undo');
+  if(!confirm('Undo '+h.seg+' ('+h.ev.toLowerCase()+')?'))return;
+  if(h.st==='queued'){S.queue=S.queue.filter(q=>q.id!==h.id);h.st='cancelled'}
+  else{S.queue.push({id:uid(),time:new Date().toISOString(),event:'VOID',ref:h.id});h.st='voided'}
+  save();render();flush();
+};
+
+/* ---------- settings ---------- */
+$('gear').onclick=()=>{$('ver').textContent='Version '+VERSION+' · signed in as '+S.user;$('set').classList.remove('hide')};
+$('sclose').onclick=()=>$('set').classList.add('hide');
+$('stest').onclick=async()=>{const j=await api('login',{},8000);toast(j&&j.ok?'Connected. Signed in as '+j.user:'Cannot reach the receiver',3500)};
+$('slink').onclick=async()=>{
+  const l=location.href.split('#')[0]+'#cfg='+encodeURIComponent(S.url);
+  try{await navigator.clipboard.writeText(l);toast('Link copied. The link has no PIN in it.',4000)}catch(e){prompt('Copy this link:',l)}
+};
+$('sclr').onclick=()=>{S.hist=[];save();render();$('set').classList.add('hide')};
+$('sout').onclick=()=>{
+  if(S.queue.length&&!confirm(S.queue.length+' scans are still waiting to send. Sign out anyway? They stay on this phone.'))return;
+  S.pin='';S.user='';save();$('set').classList.add('hide');if(cam)stopCam();showLogin()
+};
+
+/* ---------- boot ---------- */
+(function(){
+  const m=location.hash.match(/cfg=([^&]+)/);
+  if(m){try{const u=decodeURIComponent(m[1]);if(URL_RE.test(u)){S.url=u;save()}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+  window.addEventListener('online',()=>flush());
+  setInterval(()=>{if(S.pin)flush()},20000);
+  if(S.url&&S.pin&&S.user)start();else showLogin();
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script></body></html>
