@@ -89,6 +89,14 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
         <input id="lane" type="tel" inputmode="numeric" maxlength="40" autocomplete="off">
         <button class="btn alt sm step" id="lp" aria-label="Lane up">+</button>
       </div>
+      <label id="posL" for="pos">Position of the next ring</label>
+      <div class="row">
+        <button class="btn alt sm step" id="pm" aria-label="Position down">&minus;</button>
+        <input id="pos" type="tel" inputmode="numeric" maxlength="3" autocomplete="off">
+        <button class="btn alt sm step" id="pp" aria-label="Position up">+</button>
+      </div>
+      <div class="muted" id="posN"></div>
+      <button class="btn alt sm hide" id="lendb" style="width:100%;margin-top:8px">End of lane: add empty spaces</button>
       <div id="laneN" class="muted"></div>
     </div>
     <div id="fixed" class="big hide"></div>
@@ -128,6 +136,16 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
   <input id="seg" type="tel" inputmode="numeric" maxlength="20" style="text-align:center;font-size:34px;font-weight:800">
   <div id="cmeth" class="muted" style="text-align:center"></div>
   <div class="big" id="cloc"></div>
+  <div id="cpos" class="row" style="align-items:center;justify-content:center;gap:10px;margin:4px 0">
+    <button class="btn alt sm" id="cpm" style="width:58px" aria-label="Position down">&minus;</button>
+    <div style="text-align:center;min-width:150px"><b id="cpt" style="font-size:21px"></b><div class="muted" id="cpn"></div></div>
+    <button class="btn alt sm" id="cpp" style="width:58px" aria-label="Position up">+</button>
+  </div>
+  <div id="cstk" class="row hide" style="align-items:center;justify-content:center;gap:10px;margin:4px 0">
+    <button class="btn alt sm" id="csm" style="width:58px" aria-label="Stack down">&minus;</button>
+    <div style="text-align:center;min-width:150px"><b id="cst" style="font-size:21px"></b><div class="muted" id="csn"></div></div>
+    <button class="btn alt sm" id="csp" style="width:58px" aria-label="Stack up">+</button>
+  </div>
   <div id="where"></div>
   <div id="inf" class="inf"></div>
   <div id="q1">
@@ -180,6 +198,23 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
   <button class="btn alt" id="ccancel" style="margin-top:10px">Cancel</button>
 </div></div>
 
+<!-- end of the lane: free ring spaces after the last ring -->
+<div id="lend" class="hide" style="position:fixed;inset:0;background:#000a;z-index:24;display:flex;align-items:flex-end">
+  <div class="in" style="background:#fff;width:100%;border-radius:20px 20px 0 0;padding:16px">
+    <div class="big" id="let1"></div>
+    <div class="inf" id="let2"></div>
+    <div class="big">How many more rings fit after it?</div>
+    <div class="row" style="align-items:center;justify-content:center;gap:10px;margin:8px 0">
+      <button class="btn alt sm" id="lem" style="width:72px" aria-label="One less">&minus;</button>
+      <b id="len" style="font-size:44px;min-width:110px;text-align:center"></b>
+      <button class="btn alt sm" id="lepl" style="width:72px" aria-label="One more">+</button>
+    </div>
+    <div class="muted" id="let3" style="text-align:center;margin-bottom:10px"></div>
+    <button class="btn go" id="lesave">SAVE</button>
+    <button class="btn alt" id="lecan" style="margin-top:10px">Cancel</button>
+  </div>
+</div>
+
 <!-- settings -->
 <div id="set" class="hide" style="position:fixed;inset:0;background:#000a;z-index:25;display:flex;align-items:flex-end">
   <div class="in" style="background:#fff;width:100%;border-radius:20px 20px 0 0;padding:16px">
@@ -203,7 +238,7 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION='1.3';
+const VERSION='1.5';
 /* Areas come from the Areas tab in Google and are remembered on the phone. This list is only for the very first start. */
 const AREAS0=[['Monbeef',0],['Tokyo',0],['Mexico',0],['Father & Son',0],['Western Sydney',0],['Truck Parking',0],['Patching 1',1],['Patching 2',1],['Quarantine',0]];
 const areaList=()=>Array.isArray(S.areas)&&S.areas.length?S.areas:AREAS0;
@@ -221,12 +256,12 @@ const SETS={SC:['A','B','C','D','E','F','G','H','K'],IPS:['A','B','C','D','E','F
 const EVENTS=[['STOCKTAKE','Stocktake'],['MOVE','Move'],['TO PATCHING','To patching'],['DISPATCH','Dispatch']];
 const URL_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 const $=id=>document.getElementById(id);
-const DEF={url:'',pin:'',user:'',event:'STOCKTAKE',area:'',lane:'',queue:[],hist:[],rej:[],don:[],dv:''};
+const DEF={url:'',pin:'',user:'',event:'STOCKTAKE',area:'',lane:'',queue:[],hist:[],rej:[],don:[],dv:'',seq:{},mpos:''};
 let S=load(),TODAY=null,cap=null,qr=null,cam=false,busy=false,flushing=false,last={seg:'',t:0},tt=0;
 
 function load(){let o;try{o=Object.assign({},DEF,JSON.parse(localStorage.getItem('ys')||'{}'))}catch(e){o=Object.assign({},DEF)}
   if(o.event==='DISPATCH')o.event='STOCKTAKE'; /* a dispatch setting is never carried over to the next session */
-  if(!Array.isArray(o.queue))o.queue=[];pull(o.queue);if(!Array.isArray(o.hist))o.hist=[];if(!Array.isArray(o.rej))o.rej=[];if(!Array.isArray(o.don)){o.don=[];o.dv=''}return o}
+  if(!Array.isArray(o.queue))o.queue=[];pull(o.queue);if(!Array.isArray(o.hist))o.hist=[];if(!Array.isArray(o.rej))o.rej=[];if(!o.seq||typeof o.seq!=='object'||Array.isArray(o.seq))o.seq={};o.mpos='';if(!Array.isArray(o.don)){o.don=[];o.dv=''}return o}
 /* Every waiting scan also has its own storage slot, so a second open tab of the app can never overwrite it. */
 function pull(q){try{const have=new Set(q.map(x=>x&&x.id));for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('ysq:')===0&&!have.has(k.slice(4))){try{const x=JSON.parse(localStorage.getItem(k));if(x&&x.id)q.push(x)}catch(e){}}}q.sort((a,b)=>String(a&&a.time)<String(b&&b.time)?-1:1)}catch(e){}}
 function qAdd(x){S.queue.push(x);try{localStorage.setItem('ysq:'+x.id,JSON.stringify(x));return true}catch(e){return false}}
@@ -310,7 +345,7 @@ function renderList(){
   const e=$('lst');if(!e)return;let d='';
   if(LIST){const m=LIST.date.match(/(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/);d='Segment list: '+(m?m[3]+'/'+m[2]+' '+m[4]+', ':'')+LIST.count.toLocaleString('en-AU')+' segments'}
   else d='Segment list: not on this phone yet';
-  e.textContent=d+(listMsg?' · '+listMsg:'');
+  e.textContent=d+(listMsg?' · '+listMsg:'')+(gpsMsg?' · '+gpsMsg:'');
 }
 const zz=x=>String(x).trim().replace(/^0+(?=\d)/,'');
 const p6=x=>String(x).padStart(6,'0');
@@ -337,7 +372,8 @@ function groupDon(set){const by={};Object.keys(set).forEach(L=>{const k=set[L];i
 /* ---------- sign in ---------- */
 function showLogin(msg){$('main').classList.add('hide');$('login').classList.remove('hide');$('lurl').value=S.url||'';$('lpin').value='';$('lerr').textContent=msg||''}
 $('lgo').onclick=async()=>{
-  const u=$('lurl').value.trim(),p=$('lpin').value.trim();
+  let u=$('lurl').value.trim();const cm=u.match(/[#&]cfg=([^&\s]+)/);if(cm){try{u=decodeURIComponent(cm[1])}catch(e){}}      /* the whole setup link may be pasted too */
+  const p=$('lpin').value.trim();
   if(!URL_RE.test(u))return $('lerr').textContent='That is not a valid receiver link.';
   if(!/^\d{6}$/.test(p))return $('lerr').textContent='PIN is 6 digits.';
   S.url=u;S.pin=p;$('lerr').textContent='Checking…';
@@ -358,6 +394,82 @@ function locOk(){if(!needsLoc())return true;const a=effArea(),l=S.lane.trim();if
 function locMsg(){const a=S.area,l=S.lane.trim();if(!a||!l)return 'Choose area and lane first';if(S.event==='TO PATCHING'&&!isPatch(a))return 'Choose a patching area';return 'Lane must be a number from 1 to 999'}
 const nz=x=>String(x).trim().replace(/\s+/g,' ').replace(/^0+(?=\d+$)/,'').toUpperCase();
 function effArea(){return S.area}
+/* ---------- position in the lane ----------
+   Stocktake: rings are scanned in order from the lane's access point, so the app counts 1, 2, 3... for each lane (per day, per phone).
+   A ring that was already counted in this lane keeps its number. Move / To patching: the number is optional and never guessed. */
+const today0=()=>new Date().toDateString(),laneKey=()=>effArea()+'|'+nz(S.lane);
+function seqOf(){const q=S.seq[laneKey()];return q&&q.d===today0()&&q.st?q:{d:today0(),n:1,st:{s:1,h:0},m:{},old:q?q.n-1:0}}
+/* Stacks: st={s: first of the ring's two stacks, h: 1 when that first stack is shared (3 of this ring) and the second is full (6)}.
+   Rule: at most 6 in a stack, so rings go 6+3, 3+6, 6+3... The crew only corrects it when the yard looks different. */
+const stNext=t=>t.h?{s:t.s+2,h:0}:{s:t.s+1,h:1};
+const stPrev=t=>t.h?{s:Math.max(1,t.s-1),h:0}:(t.s>2?{s:t.s-2,h:1}:{s:1,h:0});
+const stMove=(t,d)=>{let x=t;for(let i=0;i<Math.abs(d)&&i<999;i++)x=d>0?stNext(x):stPrev(x);return x};
+const stText=(t,whole)=>whole?t.s+(t.h?' (3)':' (6)')+' + '+(t.s+1)+(t.h?' (6)':' (3)'):t.s+' + '+(t.s+1);
+const hasStacks=()=>stk()&&!isPatch(effArea());
+function seqPut(q){q.t=Date.now();S.seq[laneKey()]=q;const k=Object.keys(S.seq);if(k.length>80)k.sort((a,b)=>(S.seq[a].t||0)-(S.seq[b].t||0)).slice(0,k.length-80).forEach(x=>delete S.seq[x])}
+const posNum=v=>/^\d{1,3}$/.test(String(v).trim())&&Number(v)>0?Number(v):0;
+const stk=()=>S.event==='STOCKTAKE';
+function renderPos(){
+  const ok=locOk(),q=stk()&&ok?seqOf():null,p=$('pos');
+  $('posL').textContent=stk()?'Position of the next ring (1 = at the access point)':'New position in the lane (leave empty if not known)';
+  if(document.activeElement!==p)p.value=stk()?(q?q.n:''):S.mpos;
+  p.disabled=stk()&&!ok;$('lendb').classList.toggle('hide',!stk()||!ok);
+  $('posN').textContent=stk()?(q?(q.n===1?(q.old>0?'This phone reached position '+q.old+' here on an earlier day. ':'')+'Start at the access point and scan in order.':'Counts by itself. Tap + to skip an empty space.')+(hasStacks()?' Next ring: stacks '+stText(q.st,false)+'.':''):''):'';
+}
+function setNext(v){const n=Math.max(1,Math.min(999,v));if(stk()){if(!locOk())return;const q=seqOf();q.st=stMove(q.st,n-q.n);q.n=n;seqPut(q)}else S.mpos=String(n);save();renderPos()}
+$('pm').onclick=()=>setNext((posNum(stk()?seqOf().n:S.mpos)||2)-1);$('pp').onclick=()=>setNext((posNum(stk()?seqOf().n:S.mpos)||0)+1);
+$('pos').oninput=e=>{const v=e.target.value.trim();if(stk()){if(posNum(v)&&locOk()){const q=seqOf(),n=posNum(v);q.st=stMove(q.st,n-q.n);q.n=n;seqPut(q);save()}}else{S.mpos=posNum(v)?String(posNum(v)):'';save()}};
+$('pos').onblur=()=>renderPos();
+/* the number for the ring on the confirm screen */
+function capPos(){
+  if(!cap)return;const box=$('cpos');box.classList.toggle('hide',S.event==='DISPATCH');if(S.event==='DISPATCH'){cap.pos=0;return}
+  const key=cap.R?cap.R.name:'seg'+zz($('seg').value);
+  if(cap.posKey!==key){cap.posKey=key;cap.again=false;
+    if(stk()){const q=seqOf();const o=q.m[key];cap.again=!!o;cap.pos=o?o.p:q.n;cap.st=o?o.st:q.st}else{cap.pos=posNum(S.mpos);cap.st=null}}
+  showPos();
+}
+function showPos(){$('cstk').classList.toggle('hide',!hasStacks()||!cap.st);if(cap.st){$('cst').textContent='Stacks '+stText(cap.st,false);$('csn').textContent=cap.st.h?'3 here on a shared stack, then 6':'6 on a new stack, then 3'}$('cpt').textContent=cap.pos?'Position '+cap.pos:'Position not set';$('cpn').textContent=cap.again?'already counted in this lane':''}
+$('cpm').onclick=()=>{if(cap){const p=Math.max(stk()?1:0,cap.pos-1);if(cap.st)cap.st=stMove(cap.st,p-cap.pos);cap.pos=p;showPos()}};
+$('cpp').onclick=()=>{if(cap){const p=Math.min(999,cap.pos+1);if(cap.st)cap.st=stMove(cap.st,p-cap.pos);cap.pos=p;showPos()}};
+/* + : the ring starts one stack further, on a stack of its own.  - : it starts one stack earlier, sharing that stack. */
+$('csp').onclick=()=>{if(cap&&cap.st){cap.st={s:Math.min(998,cap.st.s+1),h:0};showPos()}};
+$('csm').onclick=()=>{if(cap&&cap.st&&cap.st.s>1){cap.st={s:cap.st.s-1,h:1};showPos()}};
+
+/* ---------- end of the lane ----------
+   Free ring spaces after the last ring cannot be scanned, so they are saved as one LANE END record: its position is the last space of the lane.
+   If the crew already tapped + past the last ring, that number is filled in. */
+let le=null;
+$('lendb').onclick=()=>{
+  if(!stk())return;if(!locOk())return toast(locMsg(),3500);if(busy)return;
+  const q=seqOf(),ps=Object.values(q.m).map(o=>o.p),old=!ps.length&&q.old>0?q.old:0,b=ps.length?Math.max(...ps):old;
+  le={b,n:Math.max(0,q.n-1-b)};if(!ps.length&&old)le.n=0;busy=true;gpsOn();
+  $('let1').textContent='End of '+effArea()+' \u2013 lane '+nz(S.lane);
+  $('let2').className='inf'+(ps.length?'':' warn');
+  $('let2').textContent=ps.length?'Last ring: position '+b:old?'Last ring: position '+b+' (from an earlier day). If that is wrong, cancel and scan the last ring again.':'No ring counted in this lane on this phone. Continue only if the whole lane is empty.';
+  showEnd();$('lend').classList.remove('hide');
+};
+function showEnd(){$('len').textContent=le.n;$('let3').textContent=le.b+le.n?(le.n?'Empty positions '+(le.b+1)+(le.n>1?' to '+(le.b+le.n):''):'The lane is full')+'. The lane ends at position '+(le.b+le.n)+'.':'';$('lesave').disabled=!(le.b+le.n)}
+function closeEnd(){le=null;busy=false;$('lend').classList.add('hide')}
+$('lem').onclick=()=>{if(le&&le.n>0){le.n--;showEnd()}};$('lepl').onclick=()=>{if(le&&le.b+le.n<999){le.n++;showEnd()}};$('lecan').onclick=closeEnd;
+$('lesave').onclick=()=>{
+  if(!le||!(le.b+le.n))return;const {b,n}=le,id=uid(),area=effArea(),lane=S.lane.trim();
+  const kept=qAdd({id,time:new Date().toISOString(),event:'LANE END',area,lane,method:'lane end',note:'last ring at '+b+'; '+n+' empty after it',pos:String(b+n),gps:gpsText()});
+  const q=seqOf();if(q.n!==b+1){q.st=stMove(q.st,b+1-q.n);q.n=b+1;seqPut(q)}      /* the next ring laid here goes in the first empty space */
+  S.hist.unshift({id,seg:'',utn:'',ev:'LANE END',loc:area+' '+lane,end:n,pos:b+n,st:'queued'});S.hist=S.hist.slice(0,40);
+  const ok=save()&&kept;beep();closeEnd();render();toast(ok?'Saved: '+n+' empty space'+(n===1?'':'s')+' at the end of the lane':STORE_MSG,ok?3000:8000);flush();
+};
+
+/* ---------- GPS (a backup, never needed to save a scan) ---------- */
+let fix=null,watch=null,gpsIdle=0,gpsMsg='';
+function gpsOn(){
+  gpsIdle=Date.now();if(watch!==null||!navigator.geolocation)return;
+  try{watch=navigator.geolocation.watchPosition(p=>{fix={la:p.coords.latitude,lo:p.coords.longitude,ac:Math.round(p.coords.accuracy),t:Date.now()};gpsMsg='GPS \u00b1'+fix.ac+' m';renderList()},
+    e=>{gpsMsg=e.code===1?'GPS is not allowed on this phone (scans still work)':'GPS: no position';if(e.code===1)gpsOff();renderList()},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}catch(e){watch=null}
+}
+function gpsOff(){if(watch!==null){try{navigator.geolocation.clearWatch(watch)}catch(e){}watch=null}}
+setInterval(()=>{if(watch!==null&&Date.now()-gpsIdle>300000){gpsOff();gpsMsg='';renderList()}},30000);      /* off after 5 minutes without a scan: saves battery */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gpsOff()});
+function gpsText(){return fix&&Date.now()-fix.t<20000&&fix.ac<=100?fix.la.toFixed(6)+','+fix.lo.toFixed(6)+','+fix.ac:''}
 function render(){
   $('evs').innerHTML='';
   EVENTS.forEach(([k,l])=>{const b=document.createElement('button');b.className='ev'+(S.event===k?' sel':'');b.textContent=l;b.onclick=()=>{S.event=k;save();render()};$('evs').appendChild(b)});
@@ -367,14 +479,14 @@ function render(){
   $('loc').classList.toggle('hide',!needsLoc());
   $('laneL').textContent='Lane number';
   const l=$('lane');l.value=S.lane;l.setAttribute('inputmode','numeric');l.type='tel';
-  laneNote();
+  laneNote();renderPos();
   const f=$('fixed');f.classList.toggle('hide',S.event!=='DISPATCH');f.textContent=S.event==='DISPATCH'?'DISPATCH: ring leaves the site':'';
   $('scan').textContent=cam?'STOP CAMERA':'Live barcode scan';$('scan').className='btn '+(cam?'warn':'alt');
   renderHist();renderToday();renderProbs();
 }
 $('area').onchange=e=>{if(e.target.value==='+new'){render();$('gear').onclick();$('aname').focus();return}S.area=e.target.value;S.lane='';save();render()};
-function laneNote(){const here=effArea()+' '+S.lane.trim(),n=S.hist.filter(x=>x.loc===here&&(x.st==='queued'||x.st==='sent')).length;$('laneN').textContent=(S.lane.trim()&&S.area)?'Scans here recently: '+n:''}
-$('lane').oninput=e=>{S.lane=e.target.value.replace(/[\u2018\u2019]/g,"'");save();laneNote()};
+function laneNote(){const here=effArea()+' '+S.lane.trim(),n=S.hist.filter(x=>x.loc===here&&x.ev!=='LANE END'&&(x.st==='queued'||x.st==='sent')).length;$('laneN').textContent=(S.lane.trim()&&S.area)?'Scans here recently: '+n:''}
+$('lane').oninput=e=>{S.lane=e.target.value.replace(/[\u2018\u2019]/g,"'");save();laneNote();renderPos()};
 const stepLane=d=>{const n=parseInt(S.lane,10);S.lane=String(Math.max(1,(isNaN(n)?0:n)+d));save();render()};
 $('lm').onclick=()=>stepLane(-1);$('lp').onclick=()=>stepLane(1);
 function renderToday(){
@@ -387,7 +499,7 @@ function renderHist(){
   const h=$('hist');h.innerHTML='';
   S.hist.slice(0,8).forEach(x=>{
     const d=document.createElement('div'),s=document.createElement('span');
-    d.textContent=(x.byUtn?'typed':x.seg)+(x.utn?' · UTN '+x.utn:'')+' · '+x.ev.toLowerCase()+' · '+x.loc+(x.whole?(x.don&&x.don!=='none'?' · whole, SHUFFLED':' · whole ring'):(x.letters?' · +'+x.letters:''))+'  ';
+    d.textContent=x.ev==='LANE END'?'end of lane · '+x.loc+' · '+x.end+' empty after the last ring, ends at position '+x.pos+'  ':(x.byUtn?'typed':x.seg)+(x.utn?' · UTN '+x.utn:'')+' · '+x.ev.toLowerCase()+' · '+x.loc+(x.pos?' · position '+x.pos+(x.stacks?', stacks '+x.stacks.replace(/ \(\d\)/g,''):''):'')+(x.whole?(x.don&&x.don!=='none'?' · whole, SHUFFLED':' · whole ring'):(x.letters?' · +'+x.letters:''))+'  ';
     s.className='st '+x.st;s.textContent={queued:'waiting',sent:'saved',rejected:'REJECTED',voided:'undone',cancelled:'cancelled'}[x.st]||x.st;
     d.appendChild(s);h.appendChild(d);
   });
@@ -525,9 +637,9 @@ function openCap(o){
   $('seg').classList.toggle('chk',o.method==='sticker text'||!o.segment);
   $('cmeth').textContent=o.utnMode?'ring entered by its UTN':o.method==='manual'?'typed':(o.method==='sticker text'?'read from the printed number – check the digits':(o.method==='photo barcode'?'read by barcode from photo':'read by barcode'));
   $('cloc').textContent=locText();
-  $('sheet').classList.remove('hide');checkWhere();
+  gpsOn();$('sheet').classList.remove('hide');checkWhere();
 }
-function resetQ(){step('q1');if(cap){cap.groups=[];cap.d=null}ringInfo()}
+function resetQ(){step('q1');if(cap){cap.groups=[];cap.d=null}ringInfo();capPos()}
 /* Shows what the number is, and only the answers that make sense for it. */
 function ringInfo(){
   if(!cap)return;
@@ -586,16 +698,21 @@ function commit(whole,letters,donors){
   const dis=S.event==='DISPATCH',area=dis?'Dispatched':effArea(),lane=dis?'':S.lane.trim(),id=uid();
   const notes=[];if(cap.unchecked)notes.push('move not checked');if(cap.via)notes.push('ring found through donor '+cap.via);
   const ls=letters.join(','),utn=cap.R?cap.R.utn:'';
-  const kept=qAdd({id,time:new Date().toISOString(),event:S.event,area,lane,segment:seg,whole,letters:ls,donors,method:(seg!==(cap.segment||'')?'manual':cap.method),note:notes.join('; ')});
-  S.hist.unshift({id,seg,utn,byUtn:!!cap.utnMode,ev:S.event,loc:dis?'dispatched':area+' '+lane,whole,letters:ls,don:donors,st:'queued'});S.hist=S.hist.slice(0,40);
+  /* a single donor segment, or one that was replaced, is not "the ring at this position" */
+  const single=donors==='out'||cap.lone===true,pos=dis||single?0:cap.pos;let hp=null;
+  if(pos&&stk()){const q=seqOf();hp={k:laneKey(),key:cap.posKey,was:q.m[cap.posKey]||0,n:q.n,st:q.st,after:0};q.m[cap.posKey]={p:pos,st:cap.st};if(pos+1>q.n||pos+1===q.n&&cap.again){q.n=pos+1;q.st=stNext(cap.st)}hp.after=q.n;seqPut(q)}
+  const stacks=pos&&hasStacks()&&cap.st?stText(cap.st,whole):'';
+  if(!stk())S.mpos='';
+  const kept=qAdd({id,time:new Date().toISOString(),event:S.event,area,lane,segment:seg,whole,letters:ls,donors,method:(seg!==(cap.segment||'')?'manual':cap.method),note:notes.join('; '),pos:pos?String(pos):'',gps:gpsText(),stacks});
+  S.hist.unshift({id,seg,utn,byUtn:!!cap.utnMode,ev:S.event,loc:dis?'dispatched':area+' '+lane,whole,letters:ls,don:donors,pos,stacks,hp,st:'queued'});S.hist=S.hist.slice(0,40);
   last={seg,t:Date.now()};const ok=save()&&kept;beep();closeCap();render();
-  if(!ok)toast(STORE_MSG,8000);else toast('Saved '+(utn?'UTN '+utn:seg)+(whole?(donors&&donors!=='none'?' (whole, shuffled)':' (whole ring)'):(ls?' + '+ls:' (this segment only)')));
+  if(!ok)toast(STORE_MSG,8000);else toast('Saved '+(utn?'UTN '+utn:seg)+(whole?(donors&&donors!=='none'?' (whole, shuffled)':' (whole ring)'):(ls?' + '+ls:' (this segment only)'))+(pos?', position '+pos:''));
   flush();
 }
 $('wy').onclick=()=>commit(true);
 $('wsame').onclick=()=>{if(cap&&cap.rec)commit(true,[],groupDon(cap.rec))};
 $('wown').onclick=()=>commit(true,[],'none');
-$('alone').onclick=()=>{if(cap)commit(false,[],cap.host?'out':'')};
+$('alone').onclick=()=>{if(cap){cap.lone=true;commit(false,[],cap.host?'out':'')}};
 /* A donor was scanned first: continue with one of the ring's own segments, so the right ring is recorded. */
 $('usering').onclick=()=>{if(!cap||!cap.host)return;const from=p6(zz($('seg').value)),own=p6(cap.host.seg);cap.via=from;cap.segment=own;cap.method='via donor';$('seg').value=own;$('cmeth').textContent='ring found through donor '+from;checkWhere()};
 /* SC rings have H and K, IPS rings have K and K1. The list says which; if it cannot, the crew does. */
@@ -673,7 +790,7 @@ function setDonor(D,ref,letter){
   if(!cap.cls&&dc)cap.cls=dc;
   needCls(()=>{
     const taken=new Set(cap.R&&!cap.utnMode?[cap.R.letter]:[]);cap.groups.forEach(g=>g.let.forEach(L=>taken.add(L)));
-    cap.d={D,ref:p6(zz(ref)),let:new Set(letter&&!taken.has(letter)?[letter]:[])};
+    cap.d={D,ref:p6(zz(ref)),seen:letter&&!taken.has(letter)?letter:'',let:new Set(letter&&!taken.has(letter)?[letter]:[])};
     const n=D?D.utn:'this ring',e=$('dinf');e.className='inf '+(D?'warn':'bad');e.textContent='Donor: '+(D?label(D):'segment '+cap.d.ref);
     const sm=document.createElement('small');
     if(!D)sm.textContent=LIST?'Not in the list. It will save and be flagged.':'The UTN fills in later.';
@@ -684,7 +801,9 @@ function setDonor(D,ref,letter){
     tiles('dtiles',cap.d.let,taken,upd);upd();step('s2');
   });
 }
-$('dnext').onclick=()=>{if(!cap||!cap.d||!cap.d.let.size)return;cap.groups.push(cap.d);cap.d=null;review()};
+$('dnext').onclick=()=>{if(!cap||!cap.d||!cap.d.let.size)return;
+  const w=cap.d.seen;if(w&&!cap.d.let.has(w)&&!confirm('You scanned segment '+w+' of UTN '+cap.d.D.utn+', but '+w+' is not ticked.\n\nOK = '+w+' is NOT in this ring\nCancel = go back and tick it'))return;
+  cap.groups.push(cap.d);cap.d=null;review()};
 $('d2back').onclick=()=>{if(cap)askDonor()};
 function review(){
   const g=$('dgrid');g.innerHTML='';
@@ -705,11 +824,12 @@ $('dsave').onclick=()=>{
 $('undo').onclick=()=>{
   const h=S.hist.find(x=>x.st==='queued'||x.st==='sent');
   if(!h)return toast('Nothing to undo');
-  if(!confirm('Undo '+h.seg+' ('+h.ev.toLowerCase()+')?'))return;
+  if(!confirm(h.ev==='LANE END'?'Undo the end of lane '+h.loc+'?':'Undo '+h.seg+' ('+h.ev.toLowerCase()+')?'))return;
   /* Always tell the receiver. If a scan reached it but the reply was lost, the phone still thinks it is waiting;
      the undo then cancels it there too. If the receiver never saw it, the undo row is harmless. */
   qDel(new Set([h.id]));
   qAdd({id:uid(),time:new Date().toISOString(),event:'VOID',ref:h.id});
+  if(h.hp&&S.seq[h.hp.k]){const q=S.seq[h.hp.k];if(h.hp.was)q.m[h.hp.key]=h.hp.was;else delete q.m[h.hp.key];if(q.n===h.hp.after&&h.hp.after!==h.hp.n){q.n=h.hp.n;q.st=h.hp.st}else if(h.hp.was&&q.n===h.hp.after)q.st=h.hp.st}
   h.st='voided';S.don=S.don.filter(x=>x[2]!==h.id);
   save();render();flush();
 };
@@ -745,7 +865,7 @@ $('sout').onclick=()=>{
 /* ---------- boot ---------- */
 (function(){
   const m=location.hash.match(/cfg=([^&]+)/);
-  if(m){try{const u=decodeURIComponent(m[1]);if(URL_RE.test(u)){S.url=u;save()}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+  if(m){try{const u=decodeURIComponent(m[1]);if(URL_RE.test(u)&&(!S.url||S.url===u||!S.user||confirm('Use the receiver link from this address? Only accept it if Zahoor sent it to you.'))){S.url=u;save()}}catch(e){}}   /* the link stays in the address: a Home Screen icon on iPhone starts with empty storage and needs it */
   window.addEventListener('online',()=>flush());
   setInterval(()=>{if(S.pin)flush()},20000);
   loadList();
