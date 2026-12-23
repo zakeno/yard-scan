@@ -46,6 +46,13 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
 #where{margin:8px 0;padding:10px;border-radius:10px;background:#eef3f8;font-size:17px}
 #where.bad{background:#ffe9e9}
 #where:empty{display:none}
+.inf{margin:8px 0;padding:11px;border-radius:12px;font-weight:700;text-align:center;font-size:19px;background:#eef3f8;color:#333}
+.inf.good{background:#e4f4e5;color:#1b5e20}.inf.bad{background:#ffe0e0;color:#b71c1c}.inf.warn{background:#fff1e0;color:#a84300}
+.inf small{display:block;font-weight:400;font-size:15px}
+.tile:disabled{opacity:.25}
+.qb{margin-bottom:10px;padding:6px}.qb small{display:block;font-size:14px;font-weight:400}
+.cell{border-radius:12px;padding:9px 2px;text-align:center;background:#e4f4e5;color:#1b5e20}.cell.d{background:#ffe3c2;color:#a84300}.cell b{font-size:24px;display:block}.cell span{font-size:14px}
+#cam2{width:100%;border-radius:12px;overflow:hidden;margin-bottom:8px}
 .big{font-size:19px;font-weight:700;text-align:center;margin:6px 0}
 #login{padding:14px}
 .chk{background:#fff4d6!important;border-color:#e0a800!important}
@@ -70,7 +77,7 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
 <!-- main -->
 <div id="main" class="hide">
   <header><div><b id="who">Yard Scan</b></div><div><span id="net">Online</span><button id="gear" aria-label="Settings">&#9881;</button></div></header>
-  <div class="card" id="today">Today: …</div>
+  <div class="card"><div id="today">Today: …</div><div id="lst" class="muted"></div></div>
 
   <div class="card">
     <div class="grid" id="evs"></div>
@@ -95,7 +102,7 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
       PHOTO OF STICKER
       <input id="photo" type="file" accept="image/*" capture="environment" style="display:none">
     </label>
-    <div class="muted" style="text-align:center;margin:4px 0 10px">The barcode gives the segment number. UTN and type come from the Quality list in Excel.</div>
+    <div class="muted" style="text-align:center;margin:4px 0 10px">The barcode gives the segment number. The UTN and type come from the segment list.</div>
     <div class="row" style="margin-top:12px">
       <input id="man" type="tel" inputmode="numeric" maxlength="20" placeholder="Segment number">
       <button class="btn sm" id="madd" style="width:110px">Add</button>
@@ -116,19 +123,53 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
   <div id="cmeth" class="muted" style="text-align:center"></div>
   <div class="big" id="cloc"></div>
   <div id="where"></div>
+  <div id="inf" class="inf"></div>
   <div id="q1">
-    <div class="big" style="margin-top:14px">Is the whole ring here?</div>
-    <div class="grid">
-      <button class="btn go" id="wy">YES<br>whole ring<br><span style="font-size:14px;font-weight:400">one scan is enough</span></button>
-      <button class="btn" id="wn">NO<br>only some of it<br><span style="font-size:14px;font-weight:400">pick the segments</span></button>
-    </div>
+    <div class="big" id="qt">Is the whole ring here?</div>
+    <button class="btn qb go" id="wsame">YES &ndash; same as recorded<small>donor segments still in it</small></button>
+    <button class="btn qb go" id="wy">YES &ndash; all its own segments<small>one scan is enough</small></button>
+    <button class="btn qb amber" id="wsh"></button>
+    <button class="btn qb alt" id="wown">YES &ndash; all its own segments again<small>nothing in it from another ring</small></button>
+    <button class="btn qb" id="wn">NO &ndash; only some of it<small>pick the segments</small></button>
+    <button class="btn qb amber" id="usering"></button>
+    <button class="btn qb alt" id="alone">This segment is on its own here<small>record only this segment</small></button>
+  </div>
+  <div id="fq" class="hide">
+    <div class="big">Which kind of ring is it?</div>
+    <div class="grid"><button class="btn" id="fsc">SC ring<br><span style="font-size:14px;font-weight:400">letters to H, K</span></button><button class="btn" id="fips">IPS ring<br><span style="font-size:14px;font-weight:400">has K and K1</span></button></div>
+    <button class="btn alt bk" style="margin-top:10px">Back</button>
   </div>
   <div id="lt" class="hide">
     <div class="big">Which segments of this ring are HERE?</div>
-    <div class="muted" style="text-align:center">The segment you scanned counts already. Tap the others that are here.</div>
+    <div class="muted" style="text-align:center" id="ltn"></div>
     <div id="tiles" class="tiles"></div>
     <button class="btn go" id="lsave"></button>
-    <button class="btn alt" id="lback" style="margin-top:10px">Back</button>
+    <button class="btn alt bk" id="lback" style="margin-top:10px">Back</button>
+  </div>
+  <div id="s1" class="hide">
+    <div class="big" style="color:#a84300">Which ring did the segments come from?</div>
+    <div id="cam2"></div>
+    <button class="btn amber" id="dscan"></button>
+    <label class="btn alt" style="display:flex;align-items:center;justify-content:center;margin:10px 0 0;color:#111;font-size:19px">Photo of a donor sticker<input id="dphoto" type="file" accept="image/*" capture="environment" style="display:none"></label>
+    <div class="muted" style="text-align:center;margin:10px 0 2px">Sticker damaged? Type the donor UTN, or its 6-digit segment number</div>
+    <div class="row"><input id="dutn" type="tel" inputmode="numeric" maxlength="12" placeholder="Donor UTN"><button class="btn sm" id="dfind" style="width:100px">Find</button></div>
+    <div id="dpick"></div>
+    <button class="btn alt bk" style="margin-top:12px">Back</button>
+  </div>
+  <div id="s2" class="hide">
+    <div id="dinf" class="inf warn"></div>
+    <div class="big" id="dq"></div>
+    <div id="dtiles" class="tiles"></div>
+    <button class="btn go" id="dnext"></button>
+    <button class="btn alt" id="d2back" style="margin-top:10px">Back</button>
+  </div>
+  <div id="s3" class="hide">
+    <div class="big">Check, then save</div>
+    <div id="dgrid" class="tiles"></div>
+    <div class="muted" style="text-align:center;margin-bottom:8px">Green = its own. Orange = donor segments.</div>
+    <button class="btn go" id="dsave">SAVE</button>
+    <button class="btn alt" id="dmore" style="margin-top:10px">+ Another donor ring</button>
+    <button class="btn alt" id="d3back" style="margin-top:10px">Back</button>
   </div>
   <button class="btn alt" id="ccancel" style="margin-top:10px">Cancel</button>
 </div></div>
@@ -141,6 +182,11 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
     <button class="btn alt" id="stest" style="margin-top:10px">Test connection</button>
     <button class="btn alt" id="slink" style="margin-top:10px">Copy setup link for a teammate</button>
     <button class="btn alt" id="sclr" style="margin-top:10px">Clear recent list</button>
+    <div id="aadd" class="hide" style="margin-top:12px;padding:10px;border-radius:12px;background:#eef3f8">
+      <div class="big">Add an area</div>
+      <input id="aname" maxlength="30" placeholder="Name, e.g. North Yard" autocomplete="off">
+      <div class="grid" style="margin-top:8px"><button class="btn sm" id="alane">Add with<br>lane numbers</button><button class="btn sm amber" id="apatch">Add as<br>patching area</button></div>
+    </div>
     <button class="btn warn" id="sout" style="margin-top:10px">Sign out</button>
     <button class="btn" id="sclose" style="margin-top:10px">Close</button>
   </div>
@@ -151,20 +197,36 @@ select,input[type=text],input[type=tel],input[type=password],input[type=url]{wid
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 'use strict';
-const VERSION='0.7';
-const AREAS=['Monbeef','Tokyo','Mexico','Father & Son','Western Sydney','Truck Parking','Patching 1','Patching 2','Quarantine'];
-const isPatch=a=>a==='Patching 1'||a==='Patching 2';
+const VERSION='1.2';
+/* Areas come from the Areas tab in Google and are remembered on the phone. This list is only for the very first start. */
+const AREAS0=[['Monbeef',0],['Tokyo',0],['Mexico',0],['Father & Son',0],['Western Sydney',0],['Truck Parking',0],['Patching 1',1],['Patching 2',1],['Quarantine',0]];
+const areaList=()=>Array.isArray(S.areas)&&S.areas.length?S.areas:AREAS0;
+const isPatch=a=>{const x=areaList().find(y=>y[0]===a);return !!(x&&x[1])};
+function takeAreas(j){
+  if(!j)return;S.canAdd=j.canAdd===true;
+  if(!Array.isArray(j.areas))return;
+  const l=j.areas.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0]).map(x=>[x[0],x[1]?1:0]);
+  if(!l.length||busy||JSON.stringify(l)===JSON.stringify(S.areas))return;      /* never changes under an open scan */
+  S.areas=l;if(S.area&&!l.some(x=>x[0]===S.area)){toast(S.area+' is no longer used. Choose another area.',5000);S.area='';S.lane=''}
+  save();render();
+}
 const LETTERS=['A','B','C','D','E','F','G','H','K','K1'];
+const SETS={SC:['A','B','C','D','E','F','G','H','K'],IPS:['A','B','C','D','E','F','G','K','K1']};
 const EVENTS=[['STOCKTAKE','Stocktake'],['MOVE','Move'],['TO PATCHING','To patching'],['DISPATCH','Dispatch']];
 const URL_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 const $=id=>document.getElementById(id);
-const DEF={url:'',pin:'',user:'',event:'STOCKTAKE',area:'',lane:'',queue:[],hist:[],rej:[]};
+const DEF={url:'',pin:'',user:'',event:'STOCKTAKE',area:'',lane:'',queue:[],hist:[],rej:[],don:[],dv:''};
 let S=load(),TODAY=null,cap=null,qr=null,cam=false,busy=false,flushing=false,last={seg:'',t:0},tt=0;
 
 function load(){let o;try{o=Object.assign({},DEF,JSON.parse(localStorage.getItem('ys')||'{}'))}catch(e){o=Object.assign({},DEF)}
   if(o.event==='DISPATCH')o.event='STOCKTAKE'; /* a dispatch setting is never carried over to the next session */
-  if(!Array.isArray(o.queue))o.queue=[];if(!Array.isArray(o.hist))o.hist=[];if(!Array.isArray(o.rej))o.rej=[];return o}
-function save(){try{localStorage.setItem('ys',JSON.stringify(S))}catch(e){toast('Phone storage is blocked. Scans may be lost.',6000)}}
+  if(!Array.isArray(o.queue))o.queue=[];pull(o.queue);if(!Array.isArray(o.hist))o.hist=[];if(!Array.isArray(o.rej))o.rej=[];if(!Array.isArray(o.don)){o.don=[];o.dv=''}return o}
+/* Every waiting scan also has its own storage slot, so a second open tab of the app can never overwrite it. */
+function pull(q){try{const have=new Set(q.map(x=>x&&x.id));for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('ysq:')===0&&!have.has(k.slice(4))){try{const x=JSON.parse(localStorage.getItem(k));if(x&&x.id)q.push(x)}catch(e){}}}q.sort((a,b)=>String(a&&a.time)<String(b&&b.time)?-1:1)}catch(e){}}
+function qAdd(x){S.queue.push(x);try{localStorage.setItem('ysq:'+x.id,JSON.stringify(x));return true}catch(e){return false}}
+function qDel(ids){S.queue=S.queue.filter(q=>!ids.has(q.id));ids.forEach(i=>{try{localStorage.removeItem('ysq:'+i)}catch(e){}})}
+const STORE_MSG='PHONE STORAGE IS FULL OR BLOCKED. Keep this page open until every scan says saved.';
+function save(){try{localStorage.setItem('ys',JSON.stringify(S));return true}catch(e){toast(STORE_MSG,8000);return false}}
 function uid(){const a=new Uint8Array(8);crypto.getRandomValues(a);return 'S'+Date.now().toString(36)+Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')}
 function toast(t,ms=2500){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms)}
 function beep(){try{navigator.vibrate&&navigator.vibrate(120);const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},120)}catch(e){}}
@@ -174,12 +236,13 @@ function setNet(on){const n=$('net');n.textContent=on?'Online':'Offline';n.class
 async function api(action,payload,ms=15000){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
   try{
-    const r=await fetch(S.url,{method:'POST',body:JSON.stringify(Object.assign({action,pin:S.pin},payload||{})),signal:ac.signal});
+    const r=await fetch(S.url,{method:'POST',body:JSON.stringify(Object.assign({action,pin:S.pin,now:new Date().toISOString()},payload||{})),signal:ac.signal});
     const j=await r.json();setNet(true);return j;
   }catch(e){setNet(false);return null}finally{clearTimeout(t)}
 }
 function authFail(){S.pin='';save();showLogin('PIN not accepted. Sign in again. Waiting scans are kept.')}
 async function flush(){
+  if(!flushing)pull(S.queue);
   if(flushing||!S.queue.length){refreshToday();return}
   flushing=true;
   try{
@@ -195,12 +258,75 @@ async function flush(){
         done.add(r.id);
       });
       if(!done.size)break;
-      S.queue=S.queue.filter(q=>!done.has(q.id));save();render();
+      qDel(done);save();render();
     }
   }finally{flushing=false}
   refreshToday();
 }
-async function refreshToday(){const j=await api('today',{},8000);if(j&&j.ok){TODAY=j;renderToday()}}
+async function refreshToday(){
+  const j=await api('today',{dv:S.dv},12000);if(!j||!j.ok)return;
+  TODAY=j;takeAreas(j);
+  if(Array.isArray(j.donors)){S.don=j.donors;S.dv=j.dv;save()}
+  renderToday();
+  if(j.listVer)syncList(j.listVer);else{listMsg='the Google script is an older version: install the new Code.gs';renderList()}
+}
+
+/* ---------- segment list kept on this phone (ONE copy; a new list replaces the old one) ---------- */
+let LIST=null,syncing=false,listTry=0,listFail=0,listMsg='';
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('yardscan',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbDo(mode,fn){const d=await idb();try{return await new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)})}finally{d.close()}}
+function textHash(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%4294967291;return h}
+/* Accepts a list only when it is complete: right count and right checksum. */
+function parseList(o){
+  if(!o||typeof o.text!=='string'||textHash(o.text)!==o.check)throw new Error('incomplete');
+  const rows=o.text.split('\n'),seg=new Map(),utn=new Map();
+  rows.forEach((l,i)=>{const p=l.split('|');if(p.length!==4)throw new Error('format');
+    if(!utn.has(p[1]))utn.set(p[1],[]);utn.get(p[1]).push(i);
+    p[3].split(',').forEach(x=>seg.set(x.slice(x.indexOf(':')+1),i))});
+  if(seg.size!==o.count)throw new Error('count');
+  return {ver:o.ver,date:o.date||'',count:o.count,rows,seg,utn};
+}
+async function loadList(){try{const o=await idbDo('readonly',s=>s.get('list'));if(o&&!LIST)LIST=parseList(o)}catch(e){}renderList()}
+async function syncList(ver){
+  if(syncing||(LIST&&LIST.ver===ver)||Date.now()-listTry<Math.min(900000,60000*Math.pow(2,listFail)))return;   /* waits longer after each failure, so weak signal does not eat data */
+  syncing=true;listTry=Date.now();listFail++;listMsg='downloading the new list…';renderList();
+  try{
+    const j=await api('list',{},180000);
+    if(!j||!j.ok){listMsg=j&&j.error==='no_list'?'no list in Google yet':'could not get the new list, trying again soon';return}
+    LIST=parseList(j);listMsg='';listTry=0;listFail=0;
+    try{await idbDo('readwrite',s=>s.put({ver:j.ver,date:j.date,count:j.count,check:j.check,text:j.text},'list'))}
+    catch(e){listMsg='phone storage is full: the list is kept only while the app is open'}
+    if(cap&&!$('q1').classList.contains('hide'))ringInfo();
+  }catch(e){listMsg='the download was incomplete, trying again soon'}
+  finally{syncing=false;renderList()}
+}
+function renderList(){
+  const e=$('lst');if(!e)return;let d='';
+  if(LIST){const m=LIST.date.match(/(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/);d='Segment list: '+(m?m[3]+'/'+m[2]+' '+m[4]+', ':'')+LIST.count.toLocaleString('en-AU')+' segments'}
+  else d='Segment list: not on this phone yet';
+  e.textContent=d+(listMsg?' · '+listMsg:'');
+}
+const zz=x=>String(x).trim().replace(/^0+(?=\d)/,'');
+const p6=x=>String(x).padStart(6,'0');
+const cls=f=>f===''||f==='?'||f==='MIXED'?null:(f==='IPS'?'IPS':'SC');
+function ringAt(i){const p=LIST.rows[i].split('|'),segs={};p[3].split(',').forEach(x=>{const k=x.indexOf(':');segs[x.slice(0,k)]=x.slice(k+1)});return {name:(p[0]?p[0]+' ':'')+p[1]+'-'+p[2],fam:p[0],utn:p[1],no:+p[2],segs}}
+function ringOf(seg){if(!LIST)return null;const k=zz(seg),i=LIST.seg.get(k);if(i===undefined)return null;const r=ringAt(i);r.letter=Object.keys(r.segs).find(L=>r.segs[L]===k);return r}
+const label=r=>'UTN '+r.utn+(r.fam?' · '+r.fam:'')+(r.no>1?' (ring '+r.no+')':'');
+/* What is recorded about shuffled rings: from the receiver, plus the scans still waiting on this phone. */
+function donorState(){
+  const shuf={},given={};if(!LIST)return {shuf,given};
+  const ids=new Set(S.don.map(x=>x[2])),all=S.don.concat(S.queue.filter(q=>q&&q.donors&&!ids.has(q.id)).map(q=>[q.segment,q.donors,q.id]));
+  const drop=n=>{if(shuf[n]){Object.values(shuf[n]).forEach(k=>{if(k)delete given[k]});delete shuf[n]}};
+  const rel=k=>{const g=given[k];if(g){delete given[k];if(shuf[g.ring]){delete shuf[g.ring][g.letter];if(!Object.keys(shuf[g.ring]).length)delete shuf[g.ring]}}};
+  all.forEach(([seg,don])=>{
+    const R=ringOf(seg);if(!R||typeof don!=='string')return;rel(zz(seg));if(don==='out')return;if(don==='none')Object.values(R.segs).forEach(rel);drop(R.name);if(don==='none')return;
+    const set={};don.split(';').forEach(p=>{const [ref,ls]=p.split(':'),D=ringOf(ref);if(!ls||(D&&D.name===R.name))return;ls.split(',').forEach(L=>{if(L===R.letter)return;const k=D?D.segs[L]||'':'';if(k)rel(k);set[L]=k})});
+    if(Object.keys(set).length){shuf[R.name]=set;Object.keys(set).forEach(L=>{if(set[L])given[set[L]]={ring:R.name,letter:L,seg:zz(seg)}})}
+  });
+  return {shuf,given};
+}
+function groupText(set){const by={};LETTERS.filter(L=>L in set).forEach(L=>{const D=set[L]&&ringOf(set[L]),n=D?'UTN '+D.utn:'an unknown ring';(by[n]=by[n]||[]).push(L)});return Object.keys(by).map(n=>by[n].join(', ')+' from '+n).join('; ')}
+function groupDon(set){const by={};Object.keys(set).forEach(L=>{const k=set[L];if(!k)return;const n=ringOf(k).name;(by[n]=by[n]||{ref:k,l:[]}).l.push(L)});return Object.values(by).map(g=>p6(g.ref)+':'+g.l.join(',')).join(';')}
 
 /* ---------- sign in ---------- */
 function showLogin(msg){$('main').classList.add('hide');$('login').classList.remove('hide');$('lurl').value=S.url||'';$('lpin').value='';$('lerr').textContent=msg||''}
@@ -212,7 +338,8 @@ $('lgo').onclick=async()=>{
   const j=await api('login');
   if(!j)return $('lerr').textContent='Could not reach the receiver. Check the link and signal.';
   if(!j.ok){S.pin='';return $('lerr').textContent=j.error==='locked'?'Locked after too many wrong PINs. Wait 15 minutes.':'PIN not accepted.'}
-  S.user=j.user;save();start();
+  if(S.queue.length&&S.lastUser&&S.lastUser!==j.user&&!confirm(S.queue.length+' scan(s) made by '+S.lastUser+' are still waiting on this phone. If you continue they are recorded under '+j.user+'. Better: let '+S.lastUser+' sign in first. Continue anyway?')){S.pin='';save();return $('lerr').textContent='Not signed in. '+S.lastUser+' has scans waiting.'}
+  S.user=j.user;S.lastUser=j.user;takeAreas(j);save();start();
 };
 function start(){
   $('login').classList.add('hide');$('main').classList.remove('hide');
@@ -221,12 +348,14 @@ function start(){
 
 /* ---------- main screen ---------- */
 function needsLoc(){return S.event!=='DISPATCH'}
-function locOk(){if(!needsLoc())return true;const a=effArea(),l=S.lane.trim();if(!a||!l)return false;if(S.event==='TO PATCHING'&&!isPatch(a))return false;return isPatch(a)?/^[A-Za-z0-9 .&'\-]{1,40}$/.test(l):/^\d{1,3}$/.test(l)}
+function locOk(){if(!needsLoc())return true;const a=effArea(),l=S.lane.trim();if(!a||!l)return false;if(S.event==='TO PATCHING'&&!isPatch(a))return false;return isPatch(a)?/^[A-Za-z0-9][A-Za-z0-9 .&'\-]{0,39}$/.test(l):/^\d{1,3}$/.test(l)&&Number(l)>0}
+function locMsg(){const a=S.area,l=S.lane.trim();if(!a||!l)return 'Choose area and lane first';if(S.event==='TO PATCHING'&&!isPatch(a))return 'Choose a patching area';return isPatch(a)?'Spot: start with a letter or number, no special characters':'Lane must be a number from 1 to 999'}
+const nz=x=>String(x).trim().replace(/\s+/g,' ').replace(/^0+(?=\d+$)/,'').toUpperCase();
 function effArea(){return S.area}
 function render(){
   $('evs').innerHTML='';
   EVENTS.forEach(([k,l])=>{const b=document.createElement('button');b.className='ev'+(S.event===k?' sel':'');b.textContent=l;b.onclick=()=>{S.event=k;save();render()};$('evs').appendChild(b)});
-  const a=$('area'),opts=S.event==='TO PATCHING'?AREAS.filter(isPatch):AREAS;
+  const names=areaList().map(x=>x[0]),a=$('area'),opts=S.event==='TO PATCHING'?names.filter(isPatch):names;
   a.innerHTML='';opts.forEach(x=>a.add(new Option(x,x)));
   if(S.area&&opts.includes(S.area))a.value=S.area;else{a.selectedIndex=-1;if(S.area&&!opts.includes(S.area)&&S.event==='TO PATCHING'){}}
   const patch=isPatch(S.area)&&opts.includes(S.area);
@@ -241,7 +370,7 @@ function render(){
 }
 $('area').onchange=e=>{S.area=e.target.value;S.lane='';save();render()};
 function laneNote(){const here=effArea()+' '+S.lane.trim(),n=S.hist.filter(x=>x.loc===here&&(x.st==='queued'||x.st==='sent')).length;$('laneN').textContent=(S.lane.trim()&&S.area)?'Scans here recently: '+n:''}
-$('lane').oninput=e=>{S.lane=e.target.value;save();laneNote()};
+$('lane').oninput=e=>{S.lane=e.target.value.replace(/[\u2018\u2019]/g,"'");save();laneNote()};
 const stepLane=d=>{const n=parseInt(S.lane,10);S.lane=String(Math.max(1,(isNaN(n)?0:n)+d));save();render()};
 $('lm').onclick=()=>stepLane(-1);$('lp').onclick=()=>stepLane(1);
 function renderToday(){
@@ -254,7 +383,7 @@ function renderHist(){
   const h=$('hist');h.innerHTML='';
   S.hist.slice(0,8).forEach(x=>{
     const d=document.createElement('div'),s=document.createElement('span');
-    d.textContent=x.seg+' · '+x.ev.toLowerCase()+' · '+x.loc+(x.whole?' · whole ring':(x.letters?' · +'+x.letters:''))+'  ';
+    d.textContent=x.seg+(x.utn?' · UTN '+x.utn:'')+' · '+x.ev.toLowerCase()+' · '+x.loc+(x.whole?(x.don&&x.don!=='none'?' · whole, SHUFFLED':' · whole ring'):(x.letters?' · +'+x.letters:''))+'  ';
     s.className='st '+x.st;s.textContent={queued:'waiting',sent:'saved',rejected:'REJECTED',voided:'undone',cancelled:'cancelled'}[x.st]||x.st;
     d.appendChild(s);h.appendChild(d);
   });
@@ -272,7 +401,7 @@ function renderProbs(){
 /* ---------- scanning ---------- */
 async function startCam(){
   if(!window.Html5Qrcode)return toast('Scanner library did not load. Check signal and reload.',4000);
-  if(!locOk())return toast('Choose area and lane first');
+  if(!locOk())return toast(locMsg(),3500);
   const F=Html5QrcodeSupportedFormats;
   qr=new Html5Qrcode('cam',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
   try{await qr.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.92),height:Math.floor(Math.min(h*.5,w*.35))})},onCode,()=>{});cam=true}
@@ -293,7 +422,7 @@ function onCode(text){
 $('madd').onclick=()=>{
   const v=$('man').value.trim();
   if(!/^\d{1,20}$/.test(v))return toast('Segment number: digits only');
-  if(!locOk())return toast('Choose area and lane first');
+  if(!locOk())return toast(locMsg(),3500);
   $('man').value='';openCap({segment:v,method:'manual'});
 };
 async function ocr(file,psm){
@@ -338,7 +467,7 @@ function parseSticker(raw){
 /*PARSE-END*/
 $('photo').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  if(!locOk())return toast('Choose area and lane first');
+  if(!locOk())return toast(locMsg(),3500);
   toast('Reading barcode…',60000);
   let seg='',how='';
   try{const bc=await barcodeFromFile(f);if(bc){seg=bc;how='photo barcode'}}catch(x){}
@@ -353,60 +482,183 @@ $('photo').onchange=async e=>{
 
 /* ---------- capture sheet ---------- */
 function locText(){return S.event==='DISPATCH'?'Leaves the site':(effArea()+' – '+S.lane.trim())}
+const STEPS=['q1','fq','lt','s1','s2','s3'];
+function step(n){STEPS.forEach(x=>$(x).classList.toggle('hide',x!==n));if(n!=='s1')stopCam2();if(n==='s2'||n==='s3'||n==='lt')$('toast').style.display='none';$('seg').readOnly=n!=='q1'}
 function openCap(o){
-  if(busy)return;busy=true;cap=Object.assign({unchecked:false},o);
+  if(busy)return;busy=true;cap=Object.assign({unchecked:false,groups:[],R:null,cls:null},o);
   if(qr&&cam){try{qr.pause(true)}catch(e){}}
   const dsp=S.event==='DISPATCH';$('ctitle').textContent=dsp?'DISPATCH – the ring LEAVES the site':EVENTS.find(x=>x[0]===S.event)[1].toUpperCase();
-  $('ctitle').style.color=dsp?'#c62828':'';$('wy').innerHTML=dsp?'YES<br>DISPATCH<br>whole ring':'YES<br>whole ring<br><span style="font-size:14px;font-weight:400">one scan is enough</span>';
+  $('ctitle').style.color=dsp?'#c62828':'';
   $('seg').value=o.segment||'';
   $('seg').classList.toggle('chk',o.method==='sticker text'||!o.segment);
   $('cmeth').textContent=o.method==='manual'?'typed':(o.method==='sticker text'?'read from the printed number – check the digits':(o.method==='photo barcode'?'read by barcode from photo':'read by barcode'));
   $('cloc').textContent=locText();
-  resetQ();
   $('sheet').classList.remove('hide');checkWhere();
 }
-function resetQ(){$('lt').classList.add('hide');$('q1').classList.remove('hide')}
+function resetQ(){step('q1');if(cap){cap.groups=[];cap.d=null}ringInfo()}
+/* Shows what the number is, and only the answers that make sense for it. */
+function ringInfo(){
+  if(!cap)return;
+  const seg=$('seg').value.trim(),e=$('inf'),show=(...ids)=>['wsame','wy','wsh','wown','wn','usering','alone'].forEach(x=>$(x).classList.toggle('hide',!ids.includes(x)));
+  const valid=/^\d{1,20}$/.test(seg),R=valid?ringOf(seg):null;
+  cap.R=R;cap.cls=R?cls(R.fam):null;cap.rec=null;cap.host=null;
+  $('qt').classList.remove('hide');$('wsh').innerHTML='YES – but SHUFFLED<small>some segments came from another ring</small>';
+  show('wy','wsh','wn');
+  if(!valid){e.className='inf';e.textContent='Enter the segment number';return}
+  if(!LIST){e.className='inf';e.innerHTML='UTN not known yet<small>The segment list is not on this phone. The scan will still save, and the UTN fills in later.</small>';return}
+  if(!R){e.className='inf bad';e.innerHTML='NOT IN THE LIST<small>Check the number. If it is right, answer below: it will save and be flagged.</small>';return}
+  const st=donorState(),g=st.given[zz(seg)],away=LETTERS.filter(L=>R.segs[L]&&st.given[R.segs[L]]);
+  e.className='inf good';e.textContent=label(R)+' · segment '+R.letter;
+  if(g){
+    const T=ringOf(g.seg);cap.host=g;e.className='inf warn';
+    e.innerHTML='';e.append(label(R)+' · segment '+R.letter);const sm=document.createElement('small');sm.textContent='Recorded as a DONOR inside '+label(T)+'.';e.append(sm);
+    $('usering').textContent='';$('usering').append('Use ring '+label(T));$('qt').classList.add('hide');show('usering','alone');return;
+  }
+  const sm=document.createElement('small');
+  if(st.shuf[R.name]&&R.letter in st.shuf[R.name]){
+    const k=st.shuf[R.name][R.letter],D=k?ringOf(k):null;e.className='inf warn';sm.textContent='This '+R.letter+' was replaced'+(D?' by '+R.letter+' from UTN '+D.utn:'')+', so it does not stand for its ring.';e.append(sm);show('wown','alone');$('qt').classList.add('hide');
+  }else if(st.shuf[R.name]){
+    cap.rec=st.shuf[R.name];e.className='inf warn';sm.textContent='Recorded as SHUFFLED: '+groupText(cap.rec);e.append(sm);
+    $('wsh').innerHTML='YES – but shuffled differently now<small>record it again</small>';
+    if(groupDon(cap.rec)&&!Object.values(cap.rec).includes(''))show('wsame','wsh','wown','wn');else show('wsh','wown','wn');
+  }else if(away.length){
+    const to=[...new Set(away.map(L=>{const T=ringOf(st.given[R.segs[L]].seg);return T?T.utn:'?'}))];
+    e.className='inf warn';sm.textContent=away.join(', ')+' went to UTN '+to.join(', ')+' as donor.';e.append(sm);show('wsh','wown','wn');
+  }
+}
 async function checkWhere(){
   const w=$('where'),seg=$('seg').value.trim();w.className='';
-  if(cap)resetQ();
+  resetQ();
   if(S.event==='DISPATCH'){w.textContent='This marks the ring as gone and its space as free.';return}
   if(!/^\d{1,20}$/.test(seg)){w.textContent='Enter the segment number (digits only).';return}
   if(S.event!=='MOVE'){w.textContent='';return}
-  w.textContent='Checking last known location…';
-  const j=await api('where',{segment:seg},8000);
-  if($('seg').value.trim()!==seg)return;
-  if(!j||!j.ok){cap.unchecked=true;w.textContent='Last location unknown (no signal). It will still save.';return}
+  cap.unchecked=true;w.textContent='Checking last known location…';
+  const mine=cap,j=await api('where',{segment:seg},8000);
+  if(!cap||cap!==mine||$('seg').value.trim()!==seg)return;
+  if(!j||!j.ok){w.textContent='Last location unknown (no signal). It will still save.';return}
   cap.unchecked=false;
   if(!j.found){w.textContent='This exact segment has not been scanned before.';return}
-  const same=j.event!=='DISPATCH'&&j.area===effArea()&&String(j.lane)===S.lane.trim();
+  const same=j.event!=='DISPATCH'&&j.area===effArea()&&nz(j.lane)===nz(S.lane);
   const was=j.event==='DISPATCH'?'dispatched':(j.area+' – '+j.lane);
   w.className=same?'bad':'';
   w.textContent=(same?'Already recorded here. ':'')+'Last seen: '+was+' ('+j.time.slice(0,16)+' by '+j.user+')';
 }
 $('seg').oninput=checkWhere;
-function closeCap(){cap=null;busy=false;$('sheet').classList.add('hide');if(qr&&cam){try{qr.resume()}catch(e){}}}
+function closeCap(){stopCam2();cap=null;busy=false;$('sheet').classList.add('hide');if(qr&&cam){try{qr.resume()}catch(e){}}else if(mainCam){mainCam=false;startCam()}}
 $('ccancel').onclick=closeCap;
-function commit(whole,letters){
-  letters=letters||[];
+function commit(whole,letters,donors){
+  if(!cap)return;
+  letters=letters||[];donors=donors||'';
   const seg=$('seg').value.trim();
   if(!/^\d{1,20}$/.test(seg))return toast('Segment number: digits only');
   const dis=S.event==='DISPATCH',area=dis?'Dispatched':effArea(),lane=dis?'':S.lane.trim(),id=uid();
-  const notes=[];if(cap.unchecked)notes.push('move not checked');
-  const ls=letters.join(',');
-  S.queue.push({id,time:new Date().toISOString(),event:S.event,area,lane,segment:seg,whole,letters:ls,method:(seg!==(cap.segment||'')?'manual':cap.method),note:notes.join('; ')});
-  S.hist.unshift({id,seg,ev:S.event,loc:dis?'dispatched':area+' '+lane,whole,letters:ls,st:'queued'});S.hist=S.hist.slice(0,40);
-  last={seg,t:Date.now()};save();beep();closeCap();render();toast('Saved '+seg+(whole?' (whole ring)':(ls?' + '+ls:' (this segment only)')));flush();
+  const notes=[];if(cap.unchecked)notes.push('move not checked');if(cap.via)notes.push('ring found through donor '+cap.via);
+  const ls=letters.join(','),utn=cap.R?cap.R.utn:'';
+  const kept=qAdd({id,time:new Date().toISOString(),event:S.event,area,lane,segment:seg,whole,letters:ls,donors,method:(seg!==(cap.segment||'')?'manual':cap.method),note:notes.join('; ')});
+  S.hist.unshift({id,seg,utn,ev:S.event,loc:dis?'dispatched':area+' '+lane,whole,letters:ls,don:donors,st:'queued'});S.hist=S.hist.slice(0,40);
+  last={seg,t:Date.now()};const ok=save()&&kept;beep();closeCap();render();
+  if(!ok)toast(STORE_MSG,8000);else toast('Saved '+(utn?'UTN '+utn:seg)+(whole?(donors&&donors!=='none'?' (whole, shuffled)':' (whole ring)'):(ls?' + '+ls:' (this segment only)')));
+  flush();
 }
 $('wy').onclick=()=>commit(true);
+$('wsame').onclick=()=>{if(cap&&cap.rec)commit(true,[],groupDon(cap.rec))};
+$('wown').onclick=()=>commit(true,[],'none');
+$('alone').onclick=()=>{if(cap)commit(false,[],cap.host?'out':'')};
+/* A donor was scanned first: continue with one of the ring's own segments, so the right ring is recorded. */
+$('usering').onclick=()=>{if(!cap||!cap.host)return;const from=p6(zz($('seg').value)),own=p6(cap.host.seg);cap.via=from;cap.segment=own;cap.method='via donor';$('seg').value=own;$('cmeth').textContent='ring found through donor '+from;checkWhere()};
+/* SC rings have H and K, IPS rings have K and K1. The list says which; if it cannot, the crew does. */
+let afterFam=null;
+function needCls(next){if(cap.cls)return next();afterFam=next;step('fq')}
+$('fsc').onclick=()=>{if(cap){cap.cls='SC';afterFam()}};$('fips').onclick=()=>{if(cap){cap.cls='IPS';afterFam()}};
+document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>{if(!cap)return;if(!$('s1').classList.contains('hide')&&cap.groups.length)return review();resetQ()});
+function tiles(box,set,off,cb){const t=$(box);t.innerHTML='';SETS[cap.cls].forEach(L=>{const b=document.createElement('button');b.className='tile'+(set.has(L)?' on':'');b.textContent=L;b.disabled=off.has(L);b.onclick=()=>{set.has(L)?set.delete(L):set.add(L);b.classList.toggle('on',set.has(L));cb()};t.appendChild(b)})}
 /* NO = only some of the ring is here: tick which segment letters are here */
-function updSave(){const l=LETTERS.filter(x=>cap.letters.has(x));$('lsave').textContent=l.length?'SAVE: this segment + '+l.join(', '):'SAVE: only this segment'}
-$('wn').onclick=()=>{
-  cap.letters=new Set();const t=$('tiles');t.innerHTML='';
-  LETTERS.forEach(L=>{const b=document.createElement('button');b.className='tile';b.textContent=L;b.onclick=()=>{cap.letters.has(L)?cap.letters.delete(L):cap.letters.add(L);b.classList.toggle('on',cap.letters.has(L));updSave()};t.appendChild(b)});
-  updSave();$('q1').classList.add('hide');$('lt').classList.remove('hide');
+const picked=set=>SETS[cap.cls].filter(x=>set.has(x));
+function updSave(){const l=picked(cap.letters),me=cap.R?cap.R.letter:'this segment';$('lsave').textContent=l.length?'SAVE: '+me+' + '+l.join(', '):'SAVE: only '+me}
+$('wn').onclick=()=>{if(cap)needCls(()=>{
+  cap.letters=new Set();const me=cap.R?cap.R.letter:'';
+  $('ltn').textContent=(me?me+' is scanned already.':'The segment you scanned counts already.')+' Tap the others that are here.';
+  tiles('tiles',cap.letters,new Set(me?[me]:[]),updSave);updSave();step('lt');
+})};
+$('lsave').onclick=()=>{if(cap)commit(false,picked(cap.letters))};
+
+/* ---------- donor segments of a shuffled ring ---------- */
+let qr2=null,mainCam=false;
+$('wsh').onclick=()=>{if(!cap)return;cap.groups=[];askDonor()};
+function askDonor(){$('dutn').value='';$('dpick').innerHTML='';$('dscan').innerHTML='SCAN ONE DONOR SEGMENT<br><span style="font-size:14px;font-weight:400">fills in the donor UTN by itself</span>';step('s1')}
+async function startCam2(){
+  if(!window.Html5Qrcode)return toast('Scanner library did not load. Type the number.',4000);
+  if(cam){mainCam=true;if(qr){try{await qr.stop();qr.clear()}catch(e){}qr=null}cam=false;render()}
+  const F=Html5QrcodeSupportedFormats,q=new Html5Qrcode('cam2',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  qr2=q;
+  try{await q.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.92),height:Math.floor(Math.min(h*.5,w*.35))})},t=>{if(qr2===q)onDonor(t)},()=>{});
+    if(qr2!==q){try{await q.stop();q.clear()}catch(e){}return}
+    $('dscan').textContent='STOP CAMERA'}
+  catch(e){if(qr2===q)qr2=null;toast('Camera did not start. Type the number instead.',4000)}
+}
+function stopCam2(){const q=qr2;qr2=null;if(q)Promise.resolve().then(()=>q.stop()).then(()=>q.clear()).catch(()=>{})}
+$('dscan').onclick=()=>{if(qr2){stopCam2();askDonor()}else startCam2()};
+$('dphoto').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!cap)return;const mine=cap;toast('Reading barcode…',60000);
+  let t='';try{t=await barcodeFromFile(f)}catch(x){}
+  $('toast').style.display='none';if(cap!==mine)return;
+  if(!t)return toast('Could not read it. Try closer, or type the number.',4500);onDonor(t);
 };
-$('lback').onclick=resetQ;
-$('lsave').onclick=()=>commit(false,LETTERS.filter(x=>cap.letters.has(x)));
+let lastD=0;
+function onDonor(t){
+  t=String(t).trim();const say=m=>{if(Date.now()-lastD>2500){lastD=Date.now();toast(m,4500)}};
+  if(!cap||$('s1').classList.contains('hide'))return;
+  if(!/^\d{1,20}$/.test(t))return say('Unexpected code: '+t.slice(0,20));
+  const D=ringOf(t);
+  if(zz(t)===zz($('seg').value))return say('That is the segment you scanned first. Scan a DONOR segment.');
+  if(D&&D.letter&&cap.R&&D.letter===cap.R.letter&&D.name!==cap.R.name)return say('Both are letter '+D.letter+'. A ring has only one '+D.letter+'. Check which segment belongs to this ring.');
+  setDonor(D,t,D?D.letter:'');
+}
+$('dfind').onclick=()=>{
+  if(!cap)return;const v=$('dutn').value.trim(),box=$('dpick');box.innerHTML='';
+  if(!/^\d{1,12}$/.test(v))return toast('Numbers only');
+  if(v.length>=6)return onDonor(v);
+  if(!LIST)return toast('The segment list is not on this phone yet. Type the 6-digit segment number instead.',5000);
+  const c=cap.cls||null,ids=(LIST.utn.get(zz(v))||[]).map(ringAt).filter(r=>(!cap.R||r.name!==cap.R.name)&&(!c||!cls(r.fam)||cls(r.fam)===c));
+  if(!ids.length)return toast('No other '+(c||'')+' ring with UTN '+zz(v)+' in the list',4500);
+  if(ids.length===1)return setDonor(ids[0],Object.values(ids[0].segs)[0],'');
+  const h=document.createElement('div');h.className='big';h.textContent='More than one ring has UTN '+zz(v)+'. Which one?';box.append(h);
+  ids.sort((a,b)=>(b.fam===(cap.R&&cap.R.fam))-(a.fam===(cap.R&&cap.R.fam)));
+  ids.forEach(r=>{const k=Object.values(r.segs).map(Number),b=document.createElement('button');b.className='btn alt';b.style.marginTop='8px';b.style.fontSize='18px';b.textContent=label(r)+' · segments '+p6(Math.min(...k))+' to '+p6(Math.max(...k));b.onclick=()=>setDonor(r,Object.values(r.segs)[0],'');box.append(b)});
+};
+function setDonor(D,ref,letter){
+  if(D&&cap.R&&D.name===cap.R.name)return toast('That segment belongs to this ring itself, so it is not a donor.',4500);
+  const dc=D?cls(D.fam):null;
+  if(dc&&cap.cls&&dc!==cap.cls)return toast('STOP: '+(dc==='IPS'?'an IPS':'an SC')+' segment cannot go in '+(cap.cls==='IPS'?'an IPS':'an SC')+' ring. Check the segment.',6000);
+  if(!cap.cls&&dc)cap.cls=dc;
+  needCls(()=>{
+    const taken=new Set(cap.R?[cap.R.letter]:[]);cap.groups.forEach(g=>g.let.forEach(L=>taken.add(L)));
+    cap.d={D,ref:p6(zz(ref)),let:new Set(letter&&!taken.has(letter)?[letter]:[])};
+    const n=D?D.utn:'this ring',e=$('dinf');e.className='inf '+(D?'warn':'bad');e.textContent='Donor: '+(D?label(D):'segment '+cap.d.ref);
+    const sm=document.createElement('small');
+    if(!D)sm.textContent=LIST?'Not in the list. It will save and be flagged.':'The UTN fills in later.';
+    else if(cap.R&&cap.R.fam&&D.fam&&D.fam!==cap.R.fam)sm.textContent='Note: this ring is '+cap.R.fam+', the donor is '+D.fam+'. Check that this is right.';
+    if(sm.textContent)e.append(sm);
+    $('dq').textContent='Which segments came from '+n+'?';
+    const upd=()=>{const l=picked(cap.d.let);$('dnext').disabled=!l.length;$('dnext').textContent=l.length?'NEXT: '+l.join(', ')+' from '+n:'Tap the donor segments'};
+    tiles('dtiles',cap.d.let,taken,upd);upd();step('s2');
+  });
+}
+$('dnext').onclick=()=>{if(!cap||!cap.d||!cap.d.let.size)return;cap.groups.push(cap.d);cap.d=null;review()};
+$('d2back').onclick=()=>{if(cap)askDonor()};
+function review(){
+  const g=$('dgrid');g.innerHTML='';
+  SETS[cap.cls].forEach(L=>{const d=cap.groups.find(x=>x.let.has(L)),c=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');c.className='cell'+(d?' d':'');b.textContent=L;t.textContent=d?(d.D?d.D.utn:'donor'):(cap.R?cap.R.utn:'own');c.append(b,t);g.append(c)});
+  $('dmore').classList.toggle('hide',cap.groups.reduce((n,x)=>n+x.let.size,0)>=SETS[cap.cls].length-1);
+  step('s3');
+}
+$('dmore').onclick=()=>{if(cap)askDonor()};
+$('d3back').onclick=()=>{if(!cap)return;const x=cap.groups.pop();if(!x)return resetQ();setDonor(x.D,x.ref,'');document.querySelectorAll('#dtiles .tile').forEach(b=>{if(x.let.has(b.textContent)&&!b.disabled)b.click()})};
+$('dsave').onclick=()=>{
+  if(!cap||!cap.groups.length)return;
+  const by={};cap.groups.forEach(x=>{const n=x.D?x.D.name:x.ref;(by[n]=by[n]||{ref:x.ref,l:new Set()});x.let.forEach(L=>by[n].l.add(L))});
+  commit(true,[],Object.values(by).map(x=>x.ref+':'+SETS[cap.cls].filter(L=>x.l.has(L)).join(',')).join(';'));
+};
 
 /* ---------- undo ---------- */
 $('undo').onclick=()=>{
@@ -415,14 +667,28 @@ $('undo').onclick=()=>{
   if(!confirm('Undo '+h.seg+' ('+h.ev.toLowerCase()+')?'))return;
   /* Always tell the receiver. If a scan reached it but the reply was lost, the phone still thinks it is waiting;
      the undo then cancels it there too. If the receiver never saw it, the undo row is harmless. */
-  S.queue=S.queue.filter(q=>q.id!==h.id);
-  S.queue.push({id:uid(),time:new Date().toISOString(),event:'VOID',ref:h.id});
-  h.st='voided';
+  qDel(new Set([h.id]));
+  qAdd({id:uid(),time:new Date().toISOString(),event:'VOID',ref:h.id});
+  h.st='voided';S.don=S.don.filter(x=>x[2]!==h.id);
   save();render();flush();
 };
 
 /* ---------- settings ---------- */
-$('gear').onclick=()=>{$('ver').textContent='Version '+VERSION+' · signed in as '+S.user;$('set').classList.remove('hide')};
+$('gear').onclick=()=>{$('ver').textContent='Version '+VERSION+' · signed in as '+S.user;$('aadd').classList.toggle('hide',!S.canAdd);$('set').classList.remove('hide')};
+let adding=false;
+async function addArea(patch){
+  if(adding)return;const n=$('aname').value.trim().replace(/[\u2018\u2019]/g,"'").replace(/\s+/g,' ');
+  if(!/^[A-Za-z0-9][A-Za-z0-9 .&'\-]{0,29}$/.test(n))return toast('Area name: start with a letter or number, up to 30 characters, no special characters',5000);
+  if(!confirm('Add "'+n+'" '+(patch?'as a PATCHING area':'with lane numbers')+' for everyone?'))return;
+  adding=true;toast('Adding…',20000);
+  try{
+    const j=await api('add_area',{name:n,patch},20000);
+    if(!j)return toast('No answer. Check the signal, then look in the area list before you try again.',6000);
+    if(!j.ok)return toast(j.error==='exists'?'That area already exists: '+j.name:j.error==='not_allowed'?'You are not allowed to add areas':j.error==='too_many'?'The maximum of 40 areas is reached':'Could not add it ('+j.error+')',6000);
+    $('aname').value='';takeAreas({areas:j.areas,canAdd:true});toast('Added: '+j.name+'. The other phones get it by themselves.',5000);
+  }finally{adding=false}
+}
+$('alane').onclick=()=>addArea(false);$('apatch').onclick=()=>addArea(true);
 $('sclose').onclick=()=>$('set').classList.add('hide');
 $('stest').onclick=async()=>{const j=await api('login',{},8000);toast(j&&j.ok?'Connected. Signed in as '+j.user:'Cannot reach the receiver',3500)};
 $('slink').onclick=async()=>{
@@ -441,7 +707,9 @@ $('sout').onclick=()=>{
   if(m){try{const u=decodeURIComponent(m[1]);if(URL_RE.test(u)){S.url=u;save()}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
   window.addEventListener('online',()=>flush());
   setInterval(()=>{if(S.pin)flush()},20000);
+  loadList();
   if(S.url&&S.pin&&S.user)start();else showLogin();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}   /* asks the phone not to clear waiting scans */
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script></body></html>
